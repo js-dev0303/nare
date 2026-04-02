@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>나래 — 밤산책 스크립트 생성기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;600&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0c0e13;
+    --surface: #13151c;
+    --border: rgba(255,255,255,0.08);
+    --border-hover: rgba(255,255,255,0.18);
+    --text-primary: #e8e4d9;
+    --text-muted: #7a7870;
+    --text-hint: #42403c;
+    --accent: #c8a96e;
+    --accent-dim: rgba(200,169,110,0.12);
+    --accent-glow: rgba(200,169,110,0.06);
+    --error: #c0614a;
+    --font-serif: 'Noto Serif KR', Georgia, serif;
+    --font-sans: 'Noto Sans KR', system-ui, sans-serif;
+  }
+
+  html { font-size: 16px; }
+
+  body {
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  /* 배경 별빛 */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,0.15) 0%, transparent 100%),
+      radial-gradient(1px 1px at 75% 15%, rgba(255,255,255,0.1) 0%, transparent 100%),
+      radial-gradient(1px 1px at 55% 65%, rgba(255,255,255,0.12) 0%, transparent 100%),
+      radial-gradient(1px 1px at 10% 80%, rgba(255,255,255,0.08) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 55%, rgba(255,255,255,0.1) 0%, transparent 100%),
+      radial-gradient(1px 1px at 35% 92%, rgba(255,255,255,0.07) 0%, transparent 100%),
+      radial-gradient(1px 1px at 68% 45%, rgba(255,255,255,0.09) 0%, transparent 100%),
+      radial-gradient(1px 1px at 85% 82%, rgba(255,255,255,0.06) 0%, transparent 100%),
+      radial-gradient(1px 1px at 45% 8%, rgba(255,255,255,0.13) 0%, transparent 100%),
+      radial-gradient(1px 1px at 5% 50%, rgba(255,255,255,0.07) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* 하단 안개 */
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 40vh;
+    background: linear-gradient(to top, rgba(12,14,19,0.6) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 0 24px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ─── 헤더 ─── */
+  header {
+    padding: 60px 0 48px;
+    text-align: center;
+  }
+
+  .logo {
+    font-family: var(--font-serif);
+    font-size: 2.6rem;
+    font-weight: 300;
+    letter-spacing: 0.12em;
+    color: var(--text-primary);
+    margin-bottom: 10px;
+  }
+
+  .logo span {
+    color: var(--accent);
+  }
+
+  .tagline {
+    font-size: 0.78rem;
+    letter-spacing: 0.22em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    font-weight: 300;
+  }
+
+  /* ─── 입력 섹션 ─── */
+  .input-section {
+    margin-bottom: 32px;
+  }
+
+  .input-label {
+    display: block;
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-family: var(--font-serif);
+    font-size: 0.95rem;
+    font-weight: 300;
+    line-height: 1.85;
+    padding: 20px 22px;
+    resize: vertical;
+    min-height: 130px;
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  textarea::placeholder {
+    color: var(--text-hint);
+    font-style: italic;
+  }
+
+  textarea:focus {
+    border-color: var(--border-hover);
+    background: #161820;
+  }
+
+  /* ─── 옵션 바 ─── */
+  .option-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .type-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    padding: 5px 14px;
+    transition: all 0.18s;
+  }
+
+  .type-btn:hover {
+    border-color: var(--border-hover);
+    color: var(--text-primary);
+  }
+
+  .type-btn.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .spacer { flex: 1; }
+
+  .char-count {
+    font-size: 0.7rem;
+    color: var(--text-hint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ─── 생성 버튼 ─── */
+  .generate-btn {
+    width: 100%;
+    background: none;
+    border: 1px solid rgba(200,169,110,0.35);
+    border-radius: 4px;
+    color: var(--accent);
+    cursor: pointer;
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 400;
+    letter-spacing: 0.2em;
+    padding: 14px 0;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .generate-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent-glow);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .generate-btn:hover::before { opacity: 1; }
+  .generate-btn:hover { border-color: rgba(200,169,110,0.6); }
+  .generate-btn:active { transform: scale(0.995); }
+  .generate-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-text { position: relative; z-index: 1; }
+
+  /* ─── 로딩 ─── */
+  .loading-bar {
+    height: 1px;
+    background: var(--border);
+    border-radius: 1px;
+    overflow: hidden;
+    margin: 20px 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .loading-bar.active { opacity: 1; }
+
+  .loading-bar::after {
+    content: '';
+    display: block;
+    height: 100%;
+    width: 40%;
+    background: var(--accent);
+    animation: slide 1.4s ease-in-out infinite;
+  }
+
+  @keyframes slide {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(350%); }
+  }
+
+  /* ─── 에러 ─── */
+  .error-msg {
+    display: none;
+    font-size: 0.78rem;
+    color: var(--error);
+    margin-top: 10px;
+    padding: 10px 14px;
+    border: 1px solid rgba(192,97,74,0.25);
+    border-radius: 4px;
+    background: rgba(192,97,74,0.06);
+  }
+
+  .error-msg.show { display: block; }
+
+  /* ─── 구분선 ─── */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 36px 0;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+
+  .divider.show { opacity: 1; }
+
+  /* ─── 출력 섹션 ─── */
+  .output-section {
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.5s, transform 0.5s;
+    padding-bottom: 80px;
+  }
+
+  .output-section.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .output-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .output-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .copy-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: var(--font-sans);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    padding: 4px 10px;
+    transition: all 0.18s;
+  }
+
+  .copy-btn:hover {
+    border-color: var(--border-hover);
+    color: var(--text-primary);
+  }
+
+  .script-output {
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    font-weight: 300;
+    line-height: 2;
+    color: var(--text-primary);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* ─── 푸터 ─── */
+  footer {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 24px;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    color: var(--text-hint);
+  }
+
+  @media (max-width: 500px) {
+    .logo { font-size: 2rem; }
+    header { padding: 40px 0 32px; }
+    .wrap { padding: 0 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="logo">나<span>래</span></div>
+    <p class="tagline">밤산책 스크립트 생성기</p>
+  </header>
+
+  <section class="input-section">
+    <label class="input-label" for="idea-input">아이디어</label>
+    <textarea
+      id="idea-input"
+      placeholder="만약에… 어떤 상상이든 던져보세요."
+      maxlength="2000"
+    ></textarea>
+
+    <div class="option-bar">
+      <button class="type-btn active" data-type="A">진지형</button>
+      <button class="type-btn" data-type="B">황당형</button>
+      <div class="spacer"></div>
+      <span class="char-count" id="char-count">0 / 2000</span>
+    </div>
+
+    <button class="generate-btn" id="gen-btn">
+      <span class="btn-text">스크립트 생성</span>
+    </button>
+
+    <div class="error-msg" id="error-msg"></div>
+  </section>
+
+  <div class="loading-bar" id="loading-bar"></div>
+
+  <hr class="divider" id="divider">
+
+  <section class="output-section" id="output-section">
+    <div class="output-meta">
+      <span class="output-label">생성된 스크립트</span>
+      <button class="copy-btn" id="copy-btn">복사</button>
+    </div>
+    <div class="script-output" id="script-output"></div>
+  </section>
+</div>
+
+<footer>나래 · 밤산책</footer>
+
+<script>
+const API_ENDPOINT = '/script';
+
+const ideaInput = document.getElementById('idea-input');
+const genBtn = document.getElementById('gen-btn');
+const charCount = document.getElementById('char-count');
+const loadingBar = document.getElementById('loading-bar');
+const divider = document.getElementById('divider');
+const outputSection = document.getElementById('output-section');
+const scriptOutput = document.getElementById('script-output');
+const errorMsg = document.getElementById('error-msg');
+const copyBtn = document.getElementById('copy-btn');
+
+let selectedType = 'A';
+
+/* 타입 버튼 */
+document.querySelectorAll('.type-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedType = btn.dataset.type;
+  });
+});
+
+/* 글자 수 */
+ideaInput.addEventListener('input', () => {
+  charCount.textContent = `${ideaInput.value.length} / 2000`;
+});
+
+/* 생성 */
+genBtn.addEventListener('click', generate);
+ideaInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) generate();
+});
+
+async function generate() {
+  const idea = ideaInput.value.trim();
+  if (!idea) {
+    showError('아이디어를 입력해주세요.');
+    return;
+  }
+
+  setLoading(true);
+  hideError();
+  hideOutput();
+
+  try {
+    const res = await fetch(API_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: `[${selectedType}타입] ${idea}` })
+    });
+
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.detail || `서버 오류 (${res.status})`);
+    }
+
+    const data = await res.json();
+    const script = data.response || '';
+
+    if (!script) throw new Error('빈 응답이 왔어요. 다시 시도해보세요.');
+
+    showOutput(script);
+  } catch (err) {
+    showError(err.message || '알 수 없는 오류가 발생했어요.');
+  } finally {
+    setLoading(false);
+  }
+}
+
+function setLoading(on) {
+  genBtn.disabled = on;
+  genBtn.querySelector('.btn-text').textContent = on ? '생성 중…' : '스크립트 생성';
+  loadingBar.classList.toggle('active', on);
+}
+
+function showOutput(script) {
+  scriptOutput.textContent = script;
+  divider.classList.add('show');
+  outputSection.classList.add('show');
+  outputSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function hideOutput() {
+  divider.classList.remove('show');
+  outputSection.classList.remove('show');
+}
+
+function showError(msg) {
+  errorMsg.textContent = msg;
+  errorMsg.classList.add('show');
+}
+
+function hideError() {
+  errorMsg.classList.remove('show');
+}
+
+/* 복사 */
+copyBtn.addEventListener('click', async () => {
+  const text = scriptOutput.textContent;
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    copyBtn.textContent = '복사됨 ✓';
+    setTimeout(() => { copyBtn.textContent = '복사'; }, 2000);
+  } catch {
+    copyBtn.textContent = '실패';
+    setTimeout(() => { copyBtn.textContent = '복사'; }, 2000);
+  }
+});
+</script>
+</body>
+</html>
